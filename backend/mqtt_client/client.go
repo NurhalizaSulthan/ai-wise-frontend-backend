@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/mappers"
 	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/model"
 	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/repositories"
 	websocketutils "github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/ws_config"
@@ -320,7 +321,8 @@ func NewMQTTTopic(
 		}
 
 		if t.wsHub != nil {
-			t.wsHub.Broadcast(t.MacAddress, telemetry)
+			dto := mappers.Map(telemetry, mappers.ToTelemetryBase)
+			t.wsHub.Broadcast(t.MacAddress, dto)
 		}
 
 		telemetry.DeviceID = deviceID
