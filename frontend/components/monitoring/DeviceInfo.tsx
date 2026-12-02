@@ -24,15 +24,33 @@ interface SensorData {
   acc_x: number;
   acc_y: number;
   acc_z: number;
+
   gyro_x: number;
   gyro_y: number;
   gyro_z: number;
-  pitch: number;
+
   roll: number;
+  pitch: number;
   yaw: number;
-  status: "JATUH" | "AMAN";
-  // latitude: number | null;
-  // longitude: number | null;
+
+  total: number;
+
+  temp: number;
+  hum: number;
+
+  bpm: number;
+  spo2: number;
+
+  lat: number;
+  lng: number;
+
+  bat: number;
+  chg: number;
+
+  fall: boolean;
+  fall_status: "PRE-FALL" | "NORMAL";
+  fall_prob: string;
+
   received_at: number; // waktu pesan diterima di client
 }
 
@@ -86,24 +104,33 @@ function useSensorSocket(
           const raw = JSON.parse(event.data);
           const m = raw?.data ?? raw;
 
-          if (typeof m.x !== "number") return;
+          if (typeof m.acc_x !== "number") return;
 
           setData({
-            acc_x: m.x,
-            acc_y: m.y,
-            acc_z: m.z,
-            gyro_x: m.gx,
-            gyro_y: m.gy,
-            gyro_z: m.gz,
+            acc_x: m.acc_x,
+            acc_y: m.acc_y,
+            acc_z: m.acc_z,
+            gyro_x: m.gyro_x,
+            gyro_y: m.gyro_y,
+            gyro_z: m.gyro_z,
             pitch: m.pitch,
             roll: m.roll,
             yaw: m.yaw,
-            status:
-              String(m.Status ?? m.status).toUpperCase() === "JATUH"
-                ? "JATUH"
-                : "AMAN",
-            // latitude: typeof m.latitude === "number" ? m.latitude : null,
-            // longitude: typeof m.longitude === "number" ? m.longitude : null,
+            total: m.total,
+            temp: m.temp,
+            hum: m.hum,
+            bpm: m.bpm,
+            spo2: m.spo2,
+            lat: m.lat,
+            lng: m.lng,
+            bat: m.bat,
+            chg: m.chg,
+            fall: m.fall,
+            fall_status:
+              String(m.fall_status).toUpperCase() === "PRE-FALL"
+                ? "PRE-FALL"
+                : "NORMAL",
+            fall_prob: m.fall_prob,
             received_at: Date.now(),
           });
         } catch {
@@ -321,7 +348,8 @@ export const DeviceInfo = ({ publicId }: DeviceInfoProps) => {
   //   ? formatRelativeTime(deviceDetail.lastSeenAt)
   //   : "-";
   const conn = CONNECTION_STYLES[state];
-  const fell = data?.status === "JATUH";
+  // const fell = data?.fall_status === "PRE-FALL";
+  const fell = data?.fall;
 
   const details: { label: string; value: string }[] = [
     { label: "Public ID", value: deviceDetail.public_id },
@@ -428,81 +456,251 @@ export const DeviceInfo = ({ publicId }: DeviceInfoProps) => {
       </dl>
 
       {/* ------------------------- Live sensor data ------------------------- */}
-      <div className="mt-6 border-t border-gray-100 pt-5 dark:border-gray-800">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-base font-semibold text-gray-800 dark:text-white/90">
-            Data Sensor Real-time
-          </h4>
+      <div className="mt-6 border-t border-gray-100 pt-6 dark:border-gray-800">
+        {/* Section heading */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-base font-semibold text-gray-800 dark:text-white/90">
+              Monitoring Real-time
+            </h4>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+              Data sensor yang diterima dari perangkat
+            </p>
+          </div>
+
           {data && (
-            <span className="text-xs text-gray-400 dark:text-gray-500">
-              {new Date(data.received_at).toLocaleTimeString("id-ID", {
-                timeZone: TIME_ZONE,
-              })}
-            </span>
+            <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 dark:bg-white/[0.04]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Terakhir diterima:{" "}
+                {new Date(data.received_at).toLocaleTimeString("id-ID", {
+                  timeZone: TIME_ZONE,
+                })}
+              </span>
+            </div>
           )}
         </div>
 
         {!data ? (
-          <p className="rounded-xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-white/[0.04] dark:text-gray-400">
-            {state === "connected"
-              ? "Menunggu data dari perangkat..."
-              : "Belum ada data. Menunggu koneksi WebSocket."}
-          </p>
-        ) : (
-          <div className="space-y-5">
-            {/* Fall status */}
-            <div
-              className={`flex items-center justify-between rounded-xl px-4 py-3 ${
-                fell
-                  ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"
-                  : "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-              }`}
-            >
-              <span className="text-sm font-medium">Status Pekerja</span>
-              <span
-                className={`text-sm font-bold ${fell ? "animate-pulse" : ""}`}
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 px-4 py-12 dark:border-gray-700">
+            <div className="mb-3 rounded-full bg-gray-100 p-3 dark:bg-white/[0.05]">
+              <svg
+                className="h-6 w-6 text-gray-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
               >
-                {fell ? "JATUH" : "AMAN"}
-              </span>
+                <path
+                  d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"
+                  strokeLinecap="round"
+                />
+              </svg>
             </div>
 
-            <SensorGroup title="Akselerometer">
-              <Metric label="X" value={fmt(data.acc_x, 3)} unit="g" />
-              <Metric label="Y" value={fmt(data.acc_y, 3)} unit="g" />
-              <Metric label="Z" value={fmt(data.acc_z, 3)} unit="g" />
-            </SensorGroup>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Belum ada data sensor
+            </p>
+            <p className="mt-1 text-xs text-gray-400">
+              {state === "connected"
+                ? "Menunggu pengiriman data dari perangkat..."
+                : "Menunggu koneksi WebSocket..."}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* Worker safety status */}
+            <div
+              className={`overflow-hidden rounded-2xl border p-5 ${
+                fell
+                  ? "border-red-200 bg-red-50 dark:border-red-500/20 dark:bg-red-500/[0.08]"
+                  : "border-green-200 bg-green-50 dark:border-green-500/20 dark:bg-green-500/[0.08]"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p
+                    className={`text-xs font-semibold uppercase tracking-wider ${
+                      fell
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-green-600 dark:text-green-400"
+                    }`}
+                  >
+                    Status keselamatan pekerja
+                  </p>
 
-            <SensorGroup title="Giroskop">
-              <Metric label="X" value={fmt(data.gyro_x)} unit="°/s" />
-              <Metric label="Y" value={fmt(data.gyro_y)} unit="°/s" />
-              <Metric label="Z" value={fmt(data.gyro_z)} unit="°/s" />
-            </SensorGroup>
+                  <h5
+                    className={`mt-2 text-2xl font-bold ${
+                      fell
+                        ? "text-red-700 dark:text-red-400"
+                        : "text-green-700 dark:text-green-400"
+                    }`}
+                  >
+                    {fell ? "JATUH TERDETEKSI" : "AMAN"}
+                  </h5>
 
-            <SensorGroup title="Orientasi">
-              <Metric label="Pitch" value={fmt(data.pitch)} unit="°" />
-              <Metric label="Roll" value={fmt(data.roll)} unit="°" />
-              <Metric label="Yaw" value={fmt(data.yaw)} unit="°" />
-            </SensorGroup>
-
-            {/* {data.latitude !== null && data.longitude !== null && (
-              <div>
-                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                  Lokasi
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <Metric label="Latitude" value={fmt(data.latitude, 6)} />
-                  <Metric label="Longitude" value={fmt(data.longitude, 6)} />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {fell
+                      ? "Perangkat mendeteksi indikasi kejadian jatuh."
+                      : "Tidak terdeteksi kejadian jatuh."}
+                  </p>
                 </div>
-                <a
-                  href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-block text-xs font-medium text-green-600 hover:underline dark:text-green-400"
+
+                <div
+                  className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+                    fell
+                      ? "bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400"
+                      : "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400"
+                  }`}
                 >
-                  Buka di Google Maps
-                </a>
+                  {fell ? (
+                    <svg
+                      className="h-7 w-7"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path
+                        d="M12 9v4m0 4h.01M10.3 3.8 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="h-7 w-7"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path
+                        d="m5 12 4 4L19 6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </div>
               </div>
-            )} */}
+
+              <div className="mt-4 flex flex-wrap gap-4 border-t border-current/10 pt-3">
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Status sensor
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                    {data.fall_status}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Probabilitas jatuh
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                    {fmt(Number(data.fall_prob) * 100, 2)}%
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Main telemetry */}
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h5 className="text-sm font-semibold text-gray-800 dark:text-white/90">
+                  Data Gerakan
+                </h5>
+                <span className="text-xs text-gray-400">IMU Sensor</span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <SensorGroup title="Akselerometer">
+                  <Metric label="Sumbu X" value={fmt(data.acc_x, 3)} unit="g" />
+                  <Metric label="Sumbu Y" value={fmt(data.acc_y, 3)} unit="g" />
+                  <Metric label="Sumbu Z" value={fmt(data.acc_z, 3)} unit="g" />
+                  <Metric
+                    label="Total"
+                    value={fmt(data.total, 3)}
+                    unit="m/s²"
+                  />
+                </SensorGroup>
+
+                <SensorGroup title="Giroskop">
+                  <Metric
+                    label="Sumbu X"
+                    value={fmt(data.gyro_x, 2)}
+                    unit="°/s"
+                  />
+                  <Metric
+                    label="Sumbu Y"
+                    value={fmt(data.gyro_y, 2)}
+                    unit="°/s"
+                  />
+                  <Metric
+                    label="Sumbu Z"
+                    value={fmt(data.gyro_z, 2)}
+                    unit="°/s"
+                  />
+                </SensorGroup>
+
+                <SensorGroup title="Orientasi">
+                  <Metric label="Pitch" value={fmt(data.pitch, 2)} unit="°" />
+                  <Metric label="Roll" value={fmt(data.roll, 2)} unit="°" />
+                  <Metric label="Yaw" value={fmt(data.yaw, 2)} unit="°" />
+                </SensorGroup>
+
+                <SensorGroup title="Kondisi Lingkungan">
+                  <Metric
+                    label="Temperatur"
+                    value={fmt(data.temp, 2)}
+                    unit="°C"
+                  />
+                  <Metric
+                    label="Kelembapan"
+                    value={fmt(data.hum, 2)}
+                    unit="%"
+                  />
+                </SensorGroup>
+              </div>
+            </div>
+
+            {/* Worker health */}
+            <div>
+              <h5 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">
+                Kondisi Fisiologis Pekerja
+              </h5>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <SensorGroup title="Detak Jantung">
+                  <Metric label="BPM" value={fmt(data.bpm, 1)} unit="BPM" />
+                </SensorGroup>
+
+                <SensorGroup title="Saturasi Oksigen">
+                  <Metric label="SpO₂" value={fmt(data.spo2, 1)} unit="%" />
+                </SensorGroup>
+              </div>
+            </div>
+
+            {/* Location and battery */}
+            <div>
+              <h5 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">
+                Lokasi dan Perangkat
+              </h5>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <SensorGroup title="Posisi Pekerja">
+                  <Metric label="Latitude" value={fmt(data.lat, 6)} unit="°" />
+                  <Metric label="Longitude" value={fmt(data.lng, 6)} unit="°" />
+                </SensorGroup>
+
+                <SensorGroup title="Baterai">
+                  <Metric label="Kapasitas" value={fmt(data.bat, 1)} unit="%" />
+                  <Metric
+                    label="Pengisian"
+                    value={data.chg ? "Mengisi" : "Tidak mengisi"}
+                  />
+                </SensorGroup>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -17,17 +17,30 @@ type TelemetryBase struct {
 	GyroY float64 `json:"gyro_y"`
 	GyroZ float64 `json:"gyro_z"`
 
-	Total float64 `json:"total"`
-
 	Roll  float64 `json:"roll"`
 	Pitch float64 `json:"pitch"`
 	Yaw   float64 `json:"yaw"`
 
-	Status string `json:"status"`
+	Total float64 `json:"total"`
 
-	Latitude  float64   `json:"latitude"`
-	Longitude float64   `json:"longitude"`
+	Temperature float64 `json:"temp"`
+	Humidity    float64 `json:"hum"`
+
+	BPM  float64 `json:"bpm"`
+	SPO2 float64 `json:"spo2"`
+
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lng"`
+
+	Battery float64 `json:"bat"`
+	Charge  bool    `json:"chg"`
+
+	Fall       bool   `json:"fall"`
+	FallStatus string `json:"fall_status"`
+	FallProb   string `json:"fall_prob"`
+
 	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type TelemetryCreate struct {
@@ -43,6 +56,21 @@ type TelemetryCreate struct {
 	Pitch float64 `json:"pitch"`
 	Yaw   float64 `json:"yaw"`
 
-	Latitude  float64 `json:"latitude"`
-	Longitude float64 `json:"longitude"`
+	Total float64 `json:"total"`
+
+	Temperature float64 `json:"temp"`
+	Humidity    float64 `json:"hum"`
+
+	BPM  float64 `json:"bpm"`
+	SPO2 float64 `json:"spo2"`
+
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lng"`
+
+	Battery float64 `json:"bat"`
+	Charge  bool    `json:"chg"`
+
+	Fall       bool   `json:"fall"`
+	FallStatus string `json:"fall_status"`
+	FallProb   string `json:"fall_prob"`
 }

@@ -54,7 +54,8 @@ const topics = [
 export function firstDevice() {
   const client = new Client();
 
-  const topic = "telemetry/90:70:69:12:e6:d4";
+  const topic = "telemetry/d5:23:6a:16:fb:82";
+  const deviceID = 1;
 
   const startTime = Date.now();
   let intervalID: number;
@@ -65,7 +66,6 @@ export function firstDevice() {
     return Math.round(value * factor) / factor;
   };
 
-  // Generate small, natural variations in sensor readings.
   const randomBetween = (min: number, max: number) =>
     Math.random() * (max - min) + min;
 
@@ -73,7 +73,6 @@ export function firstDevice() {
     const elapsed = Date.now() - startTime;
 
     // Simulate a short impact every 10 seconds.
-    // The impact lasts 500 ms.
     const impactCycle = elapsed % 10000;
     const isImpact = impactCycle < 500 && elapsed >= 5000;
 
@@ -81,7 +80,6 @@ export function firstDevice() {
     let gx, gy, gz;
 
     if (isImpact) {
-      // Simulate a sudden movement / fall impact.
       x = randomBetween(17, 19);
       y = randomBetween(4, 6);
       z = randomBetween(11, 13);
@@ -90,7 +88,6 @@ export function firstDevice() {
       gy = randomBetween(-150, -80);
       gz = randomBetween(50, 100);
     } else {
-      // Simulate a stationary worker wearing the device.
       x = randomBetween(-0.3, 0.3);
       y = randomBetween(-0.3, 0.3);
       z = randomBetween(9.0, 9.3);
@@ -100,13 +97,17 @@ export function firstDevice() {
       gz = randomBetween(-1.5, 1.5);
     }
 
-    // Same magnitude calculation used for the mock acceleration.
     const totalAcc = Math.sqrt(x * x + y * y + z * z);
 
-    // Match the ESP32 status threshold.
-    const status = totalAcc > 20.0 ? "JATUH" : "AMAN";
+    // Fall detection.
+    const fall = totalAcc > 20.0;
 
-    // Mock orientation values.
+    const fallStatus = fall ? "PRE-FALL" : "NORMAL";
+    const fallProb = fall
+      ? randomBetween(0.90, 0.99)
+      : randomBetween(0.01, 0.10);
+
+    // Orientation.
     const roll = isImpact
       ? randomBetween(35, 70)
       : randomBetween(-2, 2);
@@ -117,21 +118,58 @@ export function firstDevice() {
 
     const yaw = (232 + elapsed / 1000 * 2 + randomBetween(-1, 1)) % 360;
 
+    // Environmental sensors.
+    const temperature = randomBetween(28, 32);
+    const humidity = randomBetween(60, 75);
+
+    // Health sensors.
+    const bpm = isImpact
+      ? randomBetween(100, 125)
+      : randomBetween(65, 90);
+
+    const spo2 = randomBetween(96, 100);
+
+    // GPS: approximate fixed worker location.
+    const latitude = -5.1477 + randomBetween(-0.0001, 0.0001);
+    const longitude = 119.4327 + randomBetween(-0.0001, 0.0001);
+
+    // Battery simulation.
+    const battery = Math.max(0, 100 - elapsed / 1000 / 60 * 0.1);
+    const charge = false;
+
     return {
       time: elapsed,
+
       x: roundTo(x, 2),
       y: roundTo(y, 2),
       z: roundTo(z, 2),
+
       gx: roundTo(gx, 2),
       gy: roundTo(gy, 2),
       gz: roundTo(gz, 2),
-      total: roundTo(totalAcc, 2),
+
       roll: roundTo(roll, 1),
       pitch: roundTo(pitch, 1),
       yaw: roundTo(yaw, 1),
-      status,
-    };
 
+      total: roundTo(totalAcc, 2),
+
+      temp: roundTo(temperature, 2),
+      hum: roundTo(humidity, 2),
+
+      bpm: roundTo(bpm, 1),
+      spo2: roundTo(spo2, 1),
+
+      lat: roundTo(latitude, 6),
+      lng: roundTo(longitude, 6),
+
+      bat: roundTo(battery, 2),
+      chg: charge,
+
+      fall,
+      fall_status: fallStatus,
+      fall_prob: roundTo(fallProb, 4).toString(),
+    };
   };
 
   client.on("connect", () => {
@@ -147,12 +185,9 @@ export function firstDevice() {
           console.error("Failed to publish telemetry:", error);
         }
       });
+    }, 1000);
 
-      // Uncomment to inspect each payload.
-      // console.log(payload);
-    }, 100);
-
-    // Stop after 30 seconds, as in the original test.
+    // Stop after 30 seconds.
     setTimeout(() => {
       if (intervalID) {
         clearInterval(intervalID);
@@ -161,7 +196,6 @@ export function firstDevice() {
       isClosing = true;
       client.end();
     }, 30000);
-
   });
 
   client.on("error", (error) => {
@@ -170,14 +204,13 @@ export function firstDevice() {
     if (intervalID) {
       clearInterval(intervalID);
     }
-
   });
 
   client.on("end", () => {
     console.log("Disconnected from MQTT broker");
   });
 
-  client.connect("mqtt://13.229.227.127:1884");
+  client.connect("mqtt://localhost:1883");
 }
 
 export function secondDevice() {

@@ -22,16 +22,27 @@ type HyperTelemetry struct {
 	GyroY float64 `json:"gy" gorm:"column:gy"`
 	GyroZ float64 `json:"gz" gorm:"column:gz"`
 
-	Total float64 `json:"total" gorm:"total"`
-
 	Roll  float64 `json:"roll" gorm:"column:roll"`
 	Pitch float64 `json:"pitch" gorm:"column:pitch"`
 	Yaw   float64 `json:"yaw" gorm:"column:yaw"`
 
-	Status string `gorm:"column:status"`
+	Total float64 `json:"total" gorm:"column:total"`
 
-	// Latitude  float64 `gorm:"column:latitude"`
-	// Longitude float64 `gorm:"column:longitude"`
+	Temperature float64 `json:"temp" gorm:"column:temp"`
+	Humidity    float64 `json:"hum" gorm:"column:hum"`
+
+	BPM  float64 `json:"bpm" gorm:"column:bpm"`
+	SPO2 float64 `json:"spo2" gorm:"column:spo2"`
+
+	Latitude  float64 `json:"lat" gorm:"column:lat"`
+	Longitude float64 `json:"lng" gorm:"column:lng"`
+
+	Battery float64 `json:"bat" gorm:"column:bat"`
+	Charge  bool    `json:"chg" gorm:"column:chg"`
+
+	Fall       bool   `json:"fall" gorm:"column:fall"`
+	FallStatus string `json:"fall_status" gorm:"column:fall_status"`
+	FallProb   string `json:"fall_prob" gorm:"column:fall_prob"`
 
 	CreatedAt time.Time      `gorm:"column:created_at"`
 	UpdatedAt time.Time      `gorm:"column:updated_at"`
