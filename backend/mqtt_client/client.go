@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/dto"
 	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/mappers"
 	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/model"
 	"github.com/NurhalizaSulthan/ai-wise-frontend-backend/backend/repositories"
@@ -306,7 +307,7 @@ func NewMQTTTopic(
 		client mqtt.Client,
 		message mqtt.Message,
 	) {
-		telemetry := &model.HyperTelemetry{}
+		telemetry := &dto.HyperTelemetrySensor{}
 
 		if err := json.Unmarshal(
 			message.Payload(),
@@ -320,14 +321,14 @@ func NewMQTTTopic(
 			return
 		}
 
+		base := mappers.Map(telemetry, mappers.FromSensorToBase)
 		if t.wsHub != nil {
-			dto := mappers.Map(telemetry, mappers.ToTelemetryBase)
-			t.wsHub.Broadcast(t.MacAddress, dto)
+			t.wsHub.Broadcast(t.MacAddress, base)
 		}
 
-		telemetry.DeviceID = deviceID
+		dbModel := mappers.Map(base, mappers.ToTelemetryModel)
 
-		batch := t.AddTelemetry(*telemetry)
+		batch := t.AddTelemetry(*dbModel)
 
 		if batch == nil {
 			return

@@ -21,7 +21,7 @@ func ToDeviceBase(d *model.Device) *dto.DeviceBase {
 		UpdatedAt:  d.UpdatedAt,
 	}
 
-	if telemetry := MapSlice(d.Telemetry, ToTelemetryBase); telemetry != nil {
+	if telemetry := MapSlice(d.Telemetry, FromModelToBase); telemetry != nil {
 		base.Telemetry = telemetry
 	}
 

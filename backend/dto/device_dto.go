@@ -14,9 +14,9 @@ type DeviceBase struct {
 	MacAddress string            `json:"mac_address"`
 	Status     enum.DeviceStatus `json:"status"`
 	// ListAlert []AlertBase `json:"daftar_alert"`
-	Telemetry []TelemetryBase `json:"telemetry,omitempty"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
+	Telemetry []HyperTelemetryBase `json:"telemetry,omitempty"`
+	CreatedAt time.Time            `json:"created_at"`
+	UpdatedAt time.Time            `json:"updated_at"`
 }
 type DeviceCreate struct {
 	// PekerjaPublicID uuid.UUID `json:"pekerja_public_id"`
