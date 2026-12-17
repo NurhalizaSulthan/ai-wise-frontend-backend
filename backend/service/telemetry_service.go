@@ -11,9 +11,9 @@ import (
 )
 
 type TelemetryService interface {
-	Create(dto *dto.TelemetryCreate) (*dto.TelemetryBase, error)
-	GetByPublicID(publicID uuid.UUID) (*dto.TelemetryBase, error)
-	GetAll() ([]dto.TelemetryBase, error)
+	Create(dto *dto.HyperTelemetryBase) (*dto.TelemetryDTO, error)
+	GetByPublicID(publicID uuid.UUID) (*dto.TelemetryDTO, error)
+	GetAll() ([]dto.TelemetryDTO, error)
 	GetPagination(before string, after string) (*dto.PaginationResult, error)
 }
 
@@ -29,7 +29,7 @@ func NewTelemetryService(
 	}
 }
 
-func (s *TelemetryServiceImpl) Create(dto *dto.TelemetryCreate) (*dto.TelemetryBase, error) {
+func (s *TelemetryServiceImpl) Create(dto *dto.HyperTelemetryBase) (*dto.TelemetryDTO, error) {
 	tx := config.DB.Begin()
 
 	defer func() {
@@ -49,25 +49,25 @@ func (s *TelemetryServiceImpl) Create(dto *dto.TelemetryCreate) (*dto.TelemetryB
 	if err := tx.Commit().Error; err != nil {
 		return nil, err
 	}
-	return mappers.Map(telemetry, mappers.ToTelemetryBase), nil
+	return mappers.Map(telemetry, mappers.ToTelemetryDTO), nil
 }
 
-func (s *TelemetryServiceImpl) GetByPublicID(publicID uuid.UUID) (*dto.TelemetryBase, error) {
+func (s *TelemetryServiceImpl) GetByPublicID(publicID uuid.UUID) (*dto.TelemetryDTO, error) {
 	data, err := s.r.GetDetail(nil, publicID)
 
 	if err != nil {
 		return nil, err
 	}
 
-	return mappers.Map(data, mappers.ToTelemetryBase), nil
+	return mappers.Map(data, mappers.ToTelemetryDTO), nil
 }
 
-func (s *TelemetryServiceImpl) GetAll() ([]dto.TelemetryBase, error) {
+func (s *TelemetryServiceImpl) GetAll() ([]dto.TelemetryDTO, error) {
 	data, err := s.r.GetAll(nil)
 	if err != nil {
 		return nil, err
 	}
-	return mappers.MapSlice(data, mappers.ToTelemetryBase), nil
+	return mappers.MapSlice(data, mappers.ToTelemetryDTO), nil
 }
 
 func (s *TelemetryServiceImpl) GetPagination(
@@ -146,7 +146,7 @@ func (s *TelemetryServiceImpl) GetPagination(
 
 	if len(data) == 0 {
 		return &dto.PaginationResult{
-			Data:           []dto.TelemetryBase{},
+			Data:           []dto.TelemetryDTO{},
 			NextCursor:     nil,
 			PreviousCursor: nil,
 			HasNext:        false,
@@ -171,7 +171,7 @@ func (s *TelemetryServiceImpl) GetPagination(
 	return &dto.PaginationResult{
 		Data: mappers.MapSlice(
 			data,
-			mappers.ToTelemetryBase,
+			mappers.ToTelemetryDTO,
 		),
 
 		NextCursor:     &nextCursor,

@@ -6,6 +6,8 @@ interface ApiDevice {
     nama: string;
     mac_address: string;
     status: string;
+    created_at: string;
+    updated_at: string;
 }
 
 type CreateDevice = Pick<ApiDevice, "nama" | "mac_address">;
@@ -23,6 +25,7 @@ interface Device {
 
 type FetchDevicesResponse = ApiSuccessResponse<ApiDevice[]>;
 type FetchDevicesPageResponse = ApiSuccessResponse<DevicesPage>;
+type FetchDeviceDetailResponse = ApiSuccessResponse<ApiDevice>;
 type CreateDeviceResponse = ApiSuccessResponse<null>;
 type UpdateDeviceResponse = ApiSuccessResponse<ApiDevice>;
 
@@ -39,6 +42,7 @@ export type {
     ApiDevice,
     FetchDevicesResponse,
     FetchDevicesPageResponse,
+    FetchDeviceDetailResponse,
     DevicesPage,
     Device,
     CreateDevice,

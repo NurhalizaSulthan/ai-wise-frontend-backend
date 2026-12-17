@@ -28,24 +28,25 @@ type TelemetryControllerImpl struct {
 // @Tags          Telemetry
 // @Accept        json
 // @Produce       json
-// @Param         telemetry  body  dto.TelemetryCreate  true  "Data telemetry"
-// @Success       201 {object}   response.CreationSuccessResponse{status=string, status_code=int, message=string, data=dto.TelemetryBase}
+// @Param         telemetry  body  dto.HyperTelemetryBase  true  "Data telemetry"
+// @Success       201 {object}   response.CreationSuccessResponse{status=string, status_code=int, message=string, data=dto.TelemetryDTO}
 // @Failure       400 {object}   response.BadRequestResponse{status=string, status_code=int, message=string, error=string}
 // @Failure       500 {object}   response.InternalErrorResponse{status=string, status_code=int, message=string, error=string}
 // @Security      ApiKeyAuth
 // @Router        /api/v1/telemetry [post]
 func (a *TelemetryControllerImpl) Create(ctx fiber.Ctx) error {
-	create := &dto.TelemetryCreate{}
+	create := &dto.HyperTelemetryBase{}
 
 	if err := ctx.Bind().Body(create); err != nil {
 		return response.BadRequest(ctx, constants.BodyParsingError, err)
 	}
 
-	if _, err := a.s.Create(create); err != nil {
+	dto, err := a.s.Create(create)
+	if err != nil {
 		return response.InternalError(ctx, constants.CreationError, err)
 	}
 
-	return response.CreationSuccess(ctx, constants.CreationSuccess, nil)
+	return response.CreationSuccess(ctx, constants.CreationSuccess, dto)
 }
 
 // GetDetail 	godoc
@@ -53,14 +54,14 @@ func (a *TelemetryControllerImpl) Create(ctx fiber.Ctx) error {
 // @Description Endpoint untuk mengambil detail telemetry
 // @Tags 		Telemetry
 // @Produce 	json
-// @Param       public_id query int true "Public ID telemetry"
-// @Success     200 {object}   response.SuccessResponse{status=string, status_code=int, message=string, data=dto.TelemetryBase}
+// @Param       public_id query string true "Public ID telemetry"
+// @Success     200 {object}   response.SuccessResponse{status=string, status_code=int, message=string, data=dto.TelemetryDTO}
 // @Failure     400 {object}   response.BadRequestResponse{status=string, status_code=int, message=string, error=string}
 // @Failure     500 {object}   response.InternalErrorResponse{status=string, status_code=int, message=string, error=string}
 // @Security    ApiKeyAuth
 // @Router 		/api/v1/telemetry/detail [get]
 func (a *TelemetryControllerImpl) GetByPublicID(ctx fiber.Ctx) error {
-	publicID := ctx.Params("public_id")
+	publicID := ctx.Query("public_id")
 	if publicID == "" {
 		return response.BadRequest(ctx, constants.RetrievalError, errors.New(constants.PublicIDMissingError))
 	}
@@ -85,7 +86,7 @@ func (a *TelemetryControllerImpl) GetByPublicID(ctx fiber.Ctx) error {
 // @Description Endpoint untuk mengambil semua telemetry
 // @Tags 		Telemetry
 // @Produce 	json
-// @Success     200 {object}   response.SuccessResponse{status=string, status_code=int, message=string, data=[]dto.TelemetryBase}
+// @Success     200 {object}   response.SuccessResponse{status=string, status_code=int, message=string, data=[]dto.TelemetryDTO}
 // @Failure     400 {object}   response.BadRequestResponse{status=string, status_code=int, message=string, error=string}
 // @Failure     500 {object}   response.InternalErrorResponse{status=string, status_code=int, message=string, error=string}
 // @Security    ApiKeyAuth
